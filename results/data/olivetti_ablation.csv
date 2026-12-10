@@ -1,0 +1,7 @@
+neighbor_percent,kernel,dc,core,halo,core_ratio,halo_ratio,cluster_count
+1.0,cutoff,0.149899,130,270,0.325,0.675,40
+1.0,gaussian,0.149899,29,371,0.0725,0.9275,40
+2.0,cutoff,0.196798,46,354,0.115,0.885,40
+2.0,gaussian,0.196798,0,400,0.0,1.0,40
+3.0,cutoff,0.2202,30,370,0.075,0.925,40
+3.0,gaussian,0.2202,0,400,0.0,1.0,40

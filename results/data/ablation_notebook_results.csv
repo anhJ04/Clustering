@@ -1,0 +1,7 @@
+dataset,kernel,neighbor_percent,dc,clusters,core,halo,silhouette
+Olivetti Face,cutoff,1.0,0.149899,40,130,270,0.19075318374481326
+Olivetti Face,gaussian,1.0,0.149899,40,29,371,-0.02573192632124008
+Olivetti Face,cutoff,2.0,0.196798,40,46,354,0.1582137853245037
+Olivetti Face,gaussian,2.0,0.196798,40,0,400,0.015064483421766237
+Olivetti Face,cutoff,3.0,0.2202,40,30,370,0.15233327022771434
+Olivetti Face,gaussian,3.0,0.2202,40,0,400,-0.016054935379524248

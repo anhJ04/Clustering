@@ -32,6 +32,9 @@ class DensityPeakClustering:
         self.centers_ = None
         self.labels_ = None
         self.kernel_ = None
+        self.halo_ = None
+        self.core_mask_ = None
+        self.rho_border_ = {}
 
     @staticmethod
     def _estimate_dc(D, neighbor_percent=2.0):
@@ -77,43 +80,29 @@ class DensityPeakClustering:
 
         return rho.astype(np.float64)
 
+    
     @staticmethod
     def _compute_delta(D, rho, order):
-        """
-        Compute delta and nearest higher-density neighbor.
+        n = len(rho)
 
-        For the point with highest density, delta is its maximum
-        distance to any other point.
+        delta = np.zeros(n, dtype=float)
+        nearest_higher = np.full(n, -1, dtype=int)
 
-        For other points, delta is the minimum distance to a point
-        appearing earlier in the stable descending-density order.
+        first = order[0]
+        delta[first] = np.max(D[first, :])
 
-        Equal-density ties are resolved deterministically by order.
-        """
-        n_samples = D.shape[0]
+        for i in range(1, n):
+            current = order[i]
+            previous = order[:i]
 
-        delta = np.zeros(n_samples, dtype=np.float64)
-        nearest_higher = np.full(n_samples, -1, dtype=int)
-
-        highest_density_point = order[0]
-
-        delta[highest_density_point] = np.max(
-            D[highest_density_point]
-        )
-
-        for position in range(1, n_samples):
-            current = order[position]
-            previous_points = order[:position]
-
-            distances = D[current, previous_points]
-
+            distances = D[current, previous]
             nearest_position = np.argmin(distances)
-            nearest_point = previous_points[nearest_position]
 
             delta[current] = distances[nearest_position]
-            nearest_higher[current] = nearest_point
+            nearest_higher[current] = previous[nearest_position]
 
         return delta, nearest_higher
+
 
     def fit(
         self,
@@ -178,11 +167,7 @@ class DensityPeakClustering:
         order = np.argsort(-rho, kind="stable")
 
         # Step 3: Compute delta and nearest higher-density neighbor
-        delta, nearest_higher = self._compute_delta(
-            D,
-            rho,
-            order
-        )
+        delta, nearest_higher = self._compute_delta(D, rho, order)
 
         # Step 4: Compute gamma for decision graph
         gamma = rho * delta
@@ -223,6 +208,16 @@ class DensityPeakClustering:
             raise ValueError(
                 "Provide either n_clusters or center_indices."
             )
+        highest_density_point = order[0]
+
+        if highest_density_point not in centers:
+            centers = centers.copy()
+            centers[-1] = highest_density_point
+
+        print("Highest density point:", order[0])
+        print("Is highest density point a center:",
+              order[0] in centers)
+        print("Number of centers:", len(centers))
 
         # Step 6: Assign cluster labels to centers
         labels = np.zeros(n_samples, dtype=int)
@@ -244,6 +239,15 @@ class DensityPeakClustering:
                 labels[point] = labels[parent]
 
         # Save results
+        # Step 8: Detect cluster halos
+        halo, core_mask, rho_border = self._detect_halo(
+            D,
+            rho,
+            labels,
+            dc
+        )
+
+        # Save results
         self.distance_matrix_ = D
         self.dc_ = float(dc)
         self.rho_ = rho
@@ -255,12 +259,80 @@ class DensityPeakClustering:
         self.labels_ = labels
         self.kernel_ = kernel
 
+        self.halo_ = halo
+        self.core_mask_ = core_mask
+        self.rho_border_ = rho_border
+
         return self
 
     def fit_predict(self, D, **kwargs):
         """Fit DPC and return cluster labels."""
         self.fit(D, **kwargs)
         return self.labels_
+
+    
+    @staticmethod
+    def _detect_halo(D, rho, labels, dc):
+        cluster_ids = np.unique(labels)
+
+        different_cluster = (
+            labels[:, None] != labels[None, :]
+        )
+
+        close_points = D < dc
+
+        # Identify border points
+        border_mask = np.any(
+            different_cluster & close_points,
+            axis=1
+        )
+
+        halo = np.zeros(len(labels), dtype=bool)
+        rho_border = {}
+
+        print("\n--- HALO DETECTION DETAILS ---")
+        print("dc:", dc)
+        print("Total border points:", np.sum(border_mask))
+
+        for cluster_id in cluster_ids:
+            cluster_mask = labels == cluster_id
+            cluster_border = cluster_mask & border_mask
+
+            border_count = int(np.sum(cluster_border))
+
+            print(f"\nCluster {cluster_id}:")
+            print("Border points:", border_count)
+
+            if border_count == 0:
+                rho_border[int(cluster_id)] = None
+                print("No border points.")
+                print("All points are classified as Core.")
+                print("Halo points: 0")
+                print("Core points:", int(np.sum(cluster_mask)))
+                continue
+
+            # Maximum density among border points
+            rb = float(np.max(rho[cluster_border]))
+            rho_border[int(cluster_id)] = rb
+
+            # Halo points have density <= rho_border
+            cluster_halo = cluster_mask & (rho <= rb)
+            halo[cluster_halo] = True
+
+            cluster_core = cluster_mask & ~cluster_halo
+
+            print("rho_border:", rb)
+            print("Halo points:", int(np.sum(cluster_halo)))
+            print("Core points:", int(np.sum(cluster_core)))
+
+        core_mask = ~halo
+
+        print("\n--- HALO SUMMARY ---")
+        print("Total Core points:", int(np.sum(core_mask)))
+        print("Total Halo points:", int(np.sum(halo)))
+        return halo, core_mask, rho_border
+
+
 
     def get_decision_graph_data(self):
         """Return rho and delta for plotting the decision graph."""

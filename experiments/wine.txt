@@ -1,0 +1,11 @@
+### Thực nghiệm trên bộ dữ liệu Wine
+
+Bên cạnh các bộ dữ liệu được sử dụng trong bài báo gốc, chúng tôi tiến hành đánh giá thuật toán Density Peaks Clustering (DPC) trên bộ dữ liệu Wine của UCI. Bộ dữ liệu gồm 178 mẫu, 13 thuộc tính số và 3 lớp rượu vang. Trước khi phân cụm, các thuộc tính được chuẩn hóa bằng StandardScaler và khoảng cách Euclidean được sử dụng để xây dựng ma trận khoảng cách. Số cụm được thiết lập bằng 3 theo số lớp tham chiếu của bộ dữ liệu. Các nhãn lớp gốc chỉ được sử dụng trong bước đánh giá, không tham gia vào quá trình phân cụm.
+
+Thực nghiệm so sánh hai hàm mật độ Cutoff và Gaussian trong cùng điều kiện, với tỷ lệ lân cận 2% để ước lượng khoảng cách cắt \(d_c\). Kết quả cho thấy Cutoff đạt Silhouette bằng 0,275492, ARI bằng 0,847097 và NMI bằng 0,834659. Trong khi đó, Gaussian lần lượt đạt 0,161703, 0,498856 và 0,579432.
+
+Như vậy, trong thực nghiệm này, Cutoff cho kết quả tốt hơn Gaussian trên cả ba chỉ số đánh giá. Đặc biệt, giá trị ARI và NMI cho thấy kết quả phân cụm của Cutoff có mức độ tương đồng cao hơn đáng kể so với nhãn lớp tham chiếu. Tuy nhiên, Silhouette của cả hai phương pháp vẫn tương đối thấp, cho thấy mức độ phân tách giữa các cụm chưa thực sự rõ ràng.
+
+Xét theo kết quả phát hiện vùng biên, Cutoff xác định được 73 điểm Core và 105 điểm Halo, trong khi Gaussian xác định được 55 điểm Core và 123 điểm Halo. Điều này cho thấy hai hàm mật độ có ảnh hưởng đến giá trị mật độ cục bộ, từ đó tác động đến việc xác định vùng biên và vùng lõi của các cụm.
+
+Từ thực nghiệm trên có thể nhận xét rằng Cutoff phù hợp hơn Gaussian đối với bộ dữ liệu Wine trong cấu hình được khảo sát. Tuy nhiên, kết quả này chưa đủ để khẳng định Cutoff luôn vượt trội trên mọi bộ dữ liệu, bởi hiệu quả của mỗi hàm mật độ còn phụ thuộc vào phân bố dữ liệu và tham số thực nghiệm.

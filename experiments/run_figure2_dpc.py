@@ -30,7 +30,7 @@ DATASETS = {
 # được xác định từ thực nghiệm trong bài báo.
 DEFAULT_CLUSTERS = 4
 
-KERNEL = "gaussian"
+KERNEL = "cutoff"
 NEIGHBOR_PERCENT = 2.0
 
 
@@ -48,21 +48,38 @@ def load_dataset(filepath):
     return X
 
 
+
 def plot_clusters(X, model, dataset_name):
     labels = model.labels_
     centers = model.centers_
+    halo = model.halo_
+    core_mask = model.core_mask_
 
     fig, ax = plt.subplots(figsize=(8, 7))
 
+    # Plot cluster core points using their cluster labels
     scatter = ax.scatter(
-        X[:, 0],
-        X[:, 1],
-        c=labels,
+        X[core_mask, 0],
+        X[core_mask, 1],
+        c=labels[core_mask],
         cmap="tab20",
         s=12,
-        alpha=0.8
+        alpha=0.8,
+        label="Cluster core"
     )
 
+    # Plot halo points in black
+    if np.any(halo):
+        ax.scatter(
+            X[halo, 0],
+            X[halo, 1],
+            c="black",
+            s=12,
+            alpha=0.85,
+            label="Cluster halo"
+        )
+
+    # Plot cluster centers
     ax.scatter(
         X[centers, 0],
         X[centers, 1],
@@ -71,7 +88,8 @@ def plot_clusters(X, model, dataset_name):
         c="red",
         edgecolors="black",
         linewidths=0.8,
-        label="Cluster centers"
+        label="Cluster centers",
+        zorder=5
     )
 
     ax.set_title(f"{dataset_name} - DPC Clustering")
@@ -88,6 +106,12 @@ def plot_clusters(X, model, dataset_name):
     plt.close(fig)
 
     print("Saved:", output)
+    print("Core points:", np.sum(core_mask))
+    print("Halo points:", np.sum(halo))
+
+    for cluster_id, rb in model.rho_border_.items():
+        print(f"Cluster {cluster_id} - rho_border: {rb}")
+
 
 
 def plot_decision_graph(model, dataset_name):
@@ -130,11 +154,13 @@ def plot_decision_graph(model, dataset_name):
 
 def save_results(model, dataset_name):
     result = pd.DataFrame({
-        "sample_id": np.arange(1, len(model.labels_) + 1),
-        "cluster": model.labels_,
-        "rho": model.rho_,
-        "delta": model.delta_,
-        "gamma": model.gamma_,
+    "sample_id": np.arange(1, len(model.labels_) + 1),
+    "cluster": model.labels_,
+    "rho": model.rho_,
+    "delta": model.delta_,
+    "gamma": model.gamma_,
+    "is_halo": model.halo_,
+    "is_core": model.core_mask_,
     })
 
     output = RESULT_DIR / f"{dataset_name}_results.csv"
@@ -149,6 +175,7 @@ def save_results(model, dataset_name):
 
     print("Saved:", output)
     print("Saved:", centers_output)
+
 
 
 def run_dataset(dataset_name, filepath, n_clusters):
@@ -179,7 +206,69 @@ def run_dataset(dataset_name, filepath, n_clusters):
         neighbor_percent=NEIGHBOR_PERCENT,
         n_clusters=n_clusters,
     )
+    # Additional diagnostics
+    neighbor_counts = np.sum(D < model.dc_, axis=1) - 1
 
+    different_cluster = (
+        model.labels_[:, None] != model.labels_[None, :]
+    )
+
+    cross_distances = D[different_cluster]
+
+    print("\n--- FIGURE 2C ADDITIONAL DIAGNOSTICS ---")
+    print("Average neighbors:", neighbor_counts.mean())
+    print("Minimum neighbors:", neighbor_counts.min())
+    print("Median neighbors:", np.median(neighbor_counts))
+    print("Maximum neighbors:", neighbor_counts.max())
+
+    print("Minimum cross-cluster distance:", cross_distances.min())
+
+# Examine how many cross-cluster pairs would be within
+# slightly larger thresholds, keeping current labels fixed.
+    for factor in [1.00, 1.01, 1.05, 1.10, 1.20]:
+        test_dc = model.dc_ * factor
+
+        pairs = np.triu(
+            different_cluster & (D < test_dc),
+            k=1
+        )
+
+    print(
+        f"dc x {factor:.2f}: "
+        f"{np.sum(pairs)} cross-cluster pairs"
+    )
+
+    # Debug halo detection
+    different_cluster = (
+        model.labels_[:, None] != model.labels_[None, :]
+    )
+
+    close_points = D < model.dc_
+
+    cross_cluster_pairs = np.triu(
+        different_cluster & close_points,
+        k=1
+    )
+
+    cross_distances = D[different_cluster]
+
+    print("\n--- HALO DEBUG ---")
+    print("Dataset:", dataset_name)
+    print("dc:", model.dc_)
+    print(
+        "Cross-cluster pairs within dc:",
+        np.sum(cross_cluster_pairs)
+    )
+
+    if cross_distances.size > 0:
+        print(
+            "Minimum cross-cluster distance:",
+            np.min(cross_distances)
+        )
+    else:
+        print("No cross-cluster pairs found.")
+
+    # Clustering summary
     print("\nClustering summary:")
     print("Kernel:", model.kernel_)
     print("dc:", model.dc_)
@@ -194,6 +283,7 @@ def run_dataset(dataset_name, filepath, n_clusters):
     for label, count in zip(unique_labels, counts):
         print(f"Cluster {label}: {count} samples")
 
+    # Save figures and results
     plot_clusters(X, model, dataset_name)
     plot_decision_graph(model, dataset_name)
     save_results(model, dataset_name)
@@ -218,6 +308,8 @@ def main():
 
     FIGURE_DIR.mkdir(parents=True, exist_ok=True)
     RESULT_DIR.mkdir(parents=True, exist_ok=True)
+
+    
 
     for dataset_name, filepath in DATASETS.items():
         run_dataset(

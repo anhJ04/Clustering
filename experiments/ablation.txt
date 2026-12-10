@@ -1,0 +1,11 @@
+### Ảnh hưởng của hàm mật độ đến kết quả phân cụm
+
+Thí nghiệm ablation được thực hiện nhằm đánh giá ảnh hưởng của hai hàm mật độ Cutoff và Gaussian trong thuật toán Density Peak Clustering trên bộ dữ liệu Olivetti gồm 400 mẫu. Để đảm bảo tính công bằng, hai phương pháp sử dụng cùng ma trận khoảng cách, cùng giá trị ngưỡng \(d_c\) và cùng 40 tâm cụm tại mỗi mức `neighbor_percent`.
+
+Kết quả cho thấy phương pháp Cutoff đạt Silhouette Score lần lượt là 0,190753; 0,158214 và 0,152333 tương ứng với các mức `neighbor_percent` 1%, 2% và 3%. Trong khi đó, phương pháp Gaussian đạt các giá trị -0,025732; 0,015064 và -0,016055.
+
+Như vậy, Cutoff cho kết quả Silhouette cao hơn Gaussian trong cả ba cấu hình thử nghiệm. Đặc biệt, tại mức `neighbor_percent` 1%, chênh lệch Silhouette giữa hai phương pháp đạt 0,216485. Kết quả này cho thấy cách xác định mật độ bằng hàm Cutoff phù hợp hơn với cấu trúc khoảng cách của bộ dữ liệu Olivetti trong phạm vi thí nghiệm.
+
+Ngoài ra, khi tăng `neighbor_percent`, Silhouette Score của Cutoff có xu hướng giảm. Tỷ lệ điểm lõi cũng giảm từ 32,5% xuống 7,5%, cho thấy việc tăng ngưỡng lân cận có ảnh hưởng đáng kể đến quá trình xác định vùng biên và vùng lõi của các cụm.
+
+Tuy nhiên, các giá trị Silhouette của Cutoff vẫn tương đối thấp, cho thấy các cụm chưa được phân tách rõ ràng. Vì vậy, chưa thể khẳng định Cutoff luôn tốt hơn Gaussian trên mọi bộ dữ liệu. Kết luận phù hợp là Cutoff cho kết quả tốt hơn Gaussian trên bộ dữ liệu Olivetti với các cấu hình đã khảo sát.

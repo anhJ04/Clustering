@@ -1,0 +1,2 @@
+dataset,kernel,samples,dc,neighbor_percent,clusters,core,halo
+Olivetti Face,cutoff,400,0.196798,2.0,40,46,354
