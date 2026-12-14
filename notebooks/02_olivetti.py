@@ -256,6 +256,28 @@ def _(RESULT_DIR, mo, olivetti_result, pd):
     )
 
     mo.ui.table(olivetti_summary)
+    return (olivetti_summary,)
+
+
+@app.cell
+def _(FIGURE_DIR, N_CLUSTERS, olivetti_summary):
+    #8 Ghi kết quả lên W&B (đặt WANDB_MODE=disabled để bỏ qua)
+    from src.tracking import log_results
+
+    olivetti_wandb_urls = log_results(
+        olivetti_summary,
+        group="02-olivetti",
+        run_name=lambda row: f"olivetti-{row['kernel']}",
+        config_columns=["dataset", "kernel", "neighbor_percent", "dc", "samples"],
+        metric_columns=["clusters", "core", "halo"],
+        run_figures=lambda row: {
+            "clusters_mds": FIGURE_DIR / "olivetti_notebook.png",
+            "decision_graph": FIGURE_DIR / "olivetti_decision_graph_notebook.png",
+        },
+        extra_config={"notebook": "02_olivetti", "n_clusters": N_CLUSTERS},
+        tags=["reproduction", "olivetti", "figure-4"],
+    )
+    return
 
 
 if __name__ == "__main__":

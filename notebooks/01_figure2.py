@@ -182,7 +182,7 @@ def _(FIGURE_DIR, KERNEL, experiments, plt):
 
 
 @app.cell
-def _(experiments, plt):
+def _(FIGURE_DIR, experiments, plt):
     #6
     def plot_decision_graphs(all_results):
         for dataset_label, current_result in all_results.items():
@@ -212,6 +212,13 @@ def _(experiments, plt):
             plt.title(f"{dataset_label} - Decision Graph")
             plt.legend()
             plt.tight_layout()
+
+            decision_name = dataset_label.lower().replace(" ", "_")
+            plt.savefig(
+                FIGURE_DIR / f"{decision_name}_decision_notebook.png",
+                dpi=300,
+            )
+
             plt.show()
             plt.close()
 
@@ -235,6 +242,37 @@ def _(RESULT_DIR, experiments, mo, pd):
     )
 
     mo.ui.table(summary)
+    return (summary,)
+
+
+@app.cell
+def _(FIGURE_DIR, KERNEL, NEIGHBOR_PERCENT, N_CLUSTERS, summary):
+    #8 Ghi kết quả lên W&B (đặt WANDB_MODE=disabled để bỏ qua)
+    from src.tracking import log_results
+
+    def _figure_name(row):
+        return row["dataset"].lower().replace(" ", "_")
+
+    figure2_wandb_urls = log_results(
+        summary,
+        group="01-figure2",
+        run_name=lambda row: _figure_name(row).replace("figure_", "fig"),
+        config_columns=["dataset", "samples", "features", "dc"],
+        metric_columns=["clusters", "core", "halo"],
+        run_figures=lambda row: {
+            "clusters": FIGURE_DIR / f"{_figure_name(row)}_notebook.png",
+            "decision_graph": FIGURE_DIR / f"{_figure_name(row)}_decision_notebook.png",
+        },
+        extra_config={
+            "notebook": "01_figure2",
+            "kernel": KERNEL,
+            "neighbor_percent": NEIGHBOR_PERCENT,
+            "n_clusters": N_CLUSTERS,
+            "distance": "euclidean",
+        },
+        tags=["reproduction", "figure-2"],
+    )
+    return
 
 
 if __name__ == "__main__":

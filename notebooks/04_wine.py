@@ -477,6 +477,36 @@ def _(RESULT_DIR, mo, wine_metrics, wine_results):
     print("Saved:", RESULT_DIR / "wine_notebook_results.csv")
 
     mo.ui.table(wine_final_results)
+    return (wine_final_results,)
+
+
+@app.cell
+def _(FIGURE_DIR, NEIGHBOR_PERCENT, N_CLUSTERS, wine_final_results, wine_scaled):
+    #11 Ghi kết quả lên W&B (đặt WANDB_MODE=disabled để bỏ qua)
+    from src.tracking import log_results
+
+    wine_wandb_urls = log_results(
+        wine_final_results,
+        group="04-wine",
+        run_name=lambda row: f"wine-{row['kernel']}",
+        config_columns=["dataset", "kernel", "neighbor_percent", "dc"],
+        metric_columns=["clusters", "core", "halo", "silhouette", "ARI", "NMI"],
+        run_figures=lambda row: {
+            "clusters_pca": FIGURE_DIR / f"wine_{row['kernel']}_notebook.png",
+            "decision_graph": FIGURE_DIR / f"wine_decision_{row['kernel']}_notebook.png",
+        },
+        extra_config={
+            "notebook": "04_wine",
+            "n_clusters": N_CLUSTERS,
+            "neighbor_percent": NEIGHBOR_PERCENT,
+            "distance": "euclidean",
+            "preprocessing": "StandardScaler",
+            "n_samples": int(wine_scaled.shape[0]),
+            "n_features": int(wine_scaled.shape[1]),
+        },
+        tags=["new-dataset", "wine"],
+    )
+    return
 
 
 if __name__ == "__main__":

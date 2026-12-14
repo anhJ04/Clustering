@@ -6,9 +6,6 @@ pandas>=2.0
 matplotlib>=3.7
 marimo>=0.9
 wandb>=0.17
-torch>=2.1          # trích đặc trưng STL-10 và huấn luyện CNN cho MNIST
-torchvision>=0.16
 
-# Chỉ dùng để kiểm thử và đối chiếu, không dùng trong cài đặt chính
+# Kiểm thử
 pytest>=7.0
-finch-clust==0.2.3  # mã gốc của tác giả, chỉ được import trong tests/test_reference.py

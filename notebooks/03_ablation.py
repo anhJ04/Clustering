@@ -279,5 +279,27 @@ def _(RESULT_DIR, ablation_metrics, mo):
     mo.ui.table(ablation_metrics)
 
 
+@app.cell
+def _(FIGURE_DIR, N_CLUSTERS, ablation_metrics):
+    #9 Ghi kết quả lên W&B (đặt WANDB_MODE=disabled để bỏ qua)
+    from src.tracking import log_results
+
+    ablation_wandb_urls = log_results(
+        ablation_metrics,
+        group="03-ablation-olivetti",
+        run_name=lambda row: f"olivetti-{row['kernel']}-{row['neighbor_percent']:g}pct",
+        config_columns=["dataset", "kernel", "neighbor_percent", "dc"],
+        metric_columns=["clusters", "core", "halo", "silhouette"],
+        summary_figures={
+            "silhouette_by_kernel": FIGURE_DIR / "ablation_silhouette_notebook.png",
+            "core_by_kernel": FIGURE_DIR / "ablation_core_notebook.png",
+            "halo_by_kernel": FIGURE_DIR / "ablation_halo_notebook.png",
+        },
+        extra_config={"notebook": "03_ablation", "n_clusters": N_CLUSTERS},
+        tags=["ablation", "olivetti"],
+    )
+    return
+
+
 if __name__ == "__main__":
     app.run()
