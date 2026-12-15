@@ -22,18 +22,18 @@ env.bak/
 venv.bak/
 
 # ==============================
-# Environment variables / secrets
+# Secrets
 # ==============================
 .env
 .env.*
 !.env.example
-credentials/
-secrets/
 *.pem
 *.key
+credentials/
+secrets/
 
 # ==============================
-# Testing / coverage
+# Testing / cache
 # ==============================
 .pytest_cache/
 .coverage
@@ -42,50 +42,15 @@ htmlcov/
 .tox/
 .nox/
 .hypothesis/
-nosetests.xml
-coverage.xml
-*.cover
-*.py,cover
-
-# ==============================
-# Python tools
-# ==============================
-.mypy_cache/
-.dmypy.json
-dmypy.json
-.pyre/
-.pytype/
 .ruff_cache/
-.spyderproject
-.spyproject
-.ropeproject
+.mypy_cache/
+.cache/
 
 # ==============================
-# Build / distribution
-# ==============================
-build/
-dist/
-develop-eggs/
-downloads/
-eggs/
-.eggs/
-parts/
-sdist/
-wheels/
-pip-wheel-metadata/
-.Python
-
-# ==============================
-# Jupyter / Marimo
+# Marimo / Jupyter
 # ==============================
 .ipynb_checkpoints/
 __marimo__/
-
-# ==============================
-# IDE / editor
-# ==============================
-.idea/
-.cursorindexingignore
 
 # ==============================
 # W&B
@@ -93,17 +58,17 @@ __marimo__/
 wandb/
 
 # ==============================
-# Cache / temporary files
+# Temporary files
 # ==============================
-.cache/
-data/cache/
 *.log
 *.tmp
 *.bak
 
 # ==============================
-# OS files
+# OS / IDE
 # ==============================
 .DS_Store
 Thumbs.db
 desktop.ini
+.idea/
+.cursorindexingignore
