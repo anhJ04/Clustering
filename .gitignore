@@ -187,7 +187,6 @@ venv/
 .ipynb_checkpoints/
 __marimo__/
 wandb/
-data/raw/
 data/cache/
 *.npy
 *.npz
