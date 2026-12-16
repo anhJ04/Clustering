@@ -146,6 +146,21 @@ def _(
     return olivetti_model, olivetti_result
 
 
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Đánh giá thống kê Cluster & Halo Detection (Olivetti Face)
+
+    - **Cấu hình thực nghiệm:** Tập dữ liệu gồm **400 ảnh** (tương ứng 40 người, mỗi người 10 ảnh), chạy với `kernel = cutoff`, `neighbor_percent = 2.0` ($d_c = 0.196798$) và số tâm cụm được chọn là **40** (điểm mật độ cao nhất là index `87`, `Is highest density point a center: True`).
+    - **Hiện tượng Core rất thấp (11.5%) và Halo chiếm đa số (88.5%):**
+      - Tổng cộng có tới **217 border points** (chiếm 54.25% toàn tập dữ liệu), dẫn đến **Total Core points = 46** và **Total Halo points = 354**.
+      - **34/40 cụm có `Core points = 0`:** Do $d_c \approx 0.1968$ khá lớn so với khoảng cách giữa các khuôn mặt trong không gian đặc trưng, hơn một nửa số điểm nằm trong vùng giao thoa biên với cụm khác. Nhiều cụm có $\rho_{\text{border}}$ rất cao (từ `18.0` đến `35.0` — ngang bằng hoặc cao hơn mật độ các điểm bên trong cụm), khiến không có điểm nào thỏa điều kiện $\rho_i > \rho_{\text{border}}$ và toàn bộ cụm bị đẩy sang Halo.
+      - **4 cụm tách biệt hoàn toàn (Cluster 10, 19, 22, 26):** Có `Border points = 0` và mỗi cụm giữ trọn **10 Core points** (khớp đúng 10 ảnh/người của tập Olivetti), cho thấy 4 cá nhân này tách biệt rõ rệt với phần còn lại.
+      - **2 cụm còn lại (Cluster 36, 40):** Có $\rho_{\text{border}} = 6.0$ thấp nên giữ lại được lần lượt 5 và 1 điểm Core.
+    - **Liên hệ với bài báo gốc:** Kết quả này minh họa đúng nhận định của Rodriguez & Laio (2014) rằng Olivetti là bài toán khó vì số cụm kỳ vọng (40) quá lớn so với số mẫu mỗi cụm (10), khiến ước lượng mật độ bằng `cutoff` kernel chịu sai số thống kê lớn và ranh giới giữa các cụm chồng lấn mạnh (trong bài báo gốc, tác giả phải chuyển sang Gaussian kernel với $d_c = 0.07$ và gán nhãn có điều kiện thay vì dùng `cutoff` chuẩn).
+    """)
+
+
 @app.cell
 def _(FIGURE_DIR, RANDOM_STATE, distance_matrix, olivetti_model, plt):
     #5
@@ -204,6 +219,17 @@ def _(FIGURE_DIR, RANDOM_STATE, distance_matrix, olivetti_model, plt):
     )
 
 
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Đánh giá biểu đồ phân cụm Olivetti Face (MDS 2D)
+
+    - **Phân bố các tâm cụm trên không gian MDS 2D:** Biểu đồ biểu diễn 400 điểm ảnh được chiếu xuống 2 chiều (`MDS Dimension 1` và `MDS Dimension 2` trong khoảng $[-0.45, 0.45]$) cùng **40 tâm cụm** (ngôi sao đỏ).
+    - **Mức độ chồng lấn cao ở vùng trung tâm:** Phần lớn các tâm cụm và điểm dữ liệu tập trung dày đặc và đan xen mạnh ở vùng trung tâm ($[-0.2, 0.2] \times [-0.15, 0.2]$), giải thích trực quan vì sao có tới 217 điểm bị nhận diện là border points và nhiều cụm bị lẫn ranh giới.
+    - **Một số cụm ngoại vi tách biệt rõ:** Ở vùng rìa vẫn quan sát được một số cụm đứng tách biệt khá rõ với tâm cụm nằm đúng trọng tâm nhóm điểm, tiêu biểu như cụm màu nâu ở góc dưới bên trái ($\approx (-0.34, -0.19)$), cụm xanh lá ở góc dưới ($\approx (-0.25, -0.34)$) và cụm xanh ngọc ở phía trên bên trái.
+    """)
+
+
 @app.cell
 def _(FIGURE_DIR, olivetti_model, plt):
     #6
@@ -245,6 +271,20 @@ def _(FIGURE_DIR, olivetti_model, plt):
     plot_olivetti_decision_graph(olivetti_model)
 
 
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Đánh giá Decision Graph ($\rho$ vs. $\delta$) — Olivetti Face
+
+    - **Khác biệt lớn so với dữ liệu tổng hợp (Figure 2):**
+      - Chỉ có **1 tâm cụm nổi bật nhất** tách hẳn lên góc trên bên phải tại $\rho = 35, \delta \approx 0.61$.
+      - **39 tâm cụm còn lại** phân bố rải rác ở vùng $\rho \in [7, 32]$ và $\delta \in [0.07, 0.36]$, **không tạo thành một khoảng trống (gap) tách biệt rõ ràng** với nhóm điểm không phải tâm cụm.
+    - **Ảnh hưởng của dữ liệu thưa (10 ảnh/người):**
+      - Ở vùng mật độ thấp ($\rho \in [0, 6]$), có rất nhiều điểm không phải tâm cụm nhưng sở hữu giá trị $\delta$ rất cao (lên tới $0.20 - 0.37$), thậm chí cao hơn $\delta$ của nhiều tâm cụm được chọn ở vùng $\rho \in [15, 32]$.
+      - Điều này chứng tỏ khi số mẫu trên mỗi cụm quá ít (10 mẫu/cụm), Decision Graph theo $\rho$ và $\delta$ đơn thuần không đủ để tách biệt rạch ròi 40 tâm cụm thực sự khỏi các cực đại mật độ cục bộ do nhiễu/độ thưa gây ra.
+    """)
+
+
 @app.cell
 def _(RESULT_DIR, mo, olivetti_result, pd):
     #7
@@ -257,6 +297,19 @@ def _(RESULT_DIR, mo, olivetti_result, pd):
 
     mo.ui.table(olivetti_summary)
     return (olivetti_summary,)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Tổng kết từ bảng Summary (Olivetti Face)
+
+    | Dataset | Kernel | Samples | $d_c$ | Neighbor (%) | Clusters | Core | Halo |
+    | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+    | **Olivetti Face** | cutoff | 400 | 0.196798 | 2.0 | 40 | 46 (11.5%) | 354 (88.5%) |
+
+    **Kết luận ngắn:** Với `cutoff` kernel và `neighbor_percent = 2%`, thuật toán vẫn có thể ép chọn đủ 40 tâm cụm, nhưng vì số mẫu mỗi lớp quá nhỏ (10 ảnh/người) và không gian đặc trưng khuôn mặt có độ chồng lấn cao, $d_c = 0.1968$ làm vùng biên phình to (217 border points), khiến **88.5% dữ liệu bị phân loại thành Halo** và hầu hết các cụm (34/40) không còn điểm Core. Điều này cho thấy cần sử dụng **Gaussian kernel** với $d_c$ nhỏ hơn (như thiết lập trong bài báo gốc) để ước lượng mật độ mượt và tách cụm chính xác hơn trên Olivetti.
+    """)
 
 
 @app.cell
@@ -277,7 +330,6 @@ def _(FIGURE_DIR, N_CLUSTERS, olivetti_summary):
         extra_config={"notebook": "02_olivetti", "n_clusters": N_CLUSTERS},
         tags=["reproduction", "olivetti", "figure-4"],
     )
-    return
 
 
 if __name__ == "__main__":

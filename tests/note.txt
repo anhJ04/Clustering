@@ -1,0 +1,6 @@
+cd "D:\HCMUS\Data Mining\Clustering\Clustering"
+.\.venv\Scripts\Activate.ps1
+marimo edit notebooks/01_figure2.py
+marimo edit notebooks/02_olivetti.py
+marimo edit notebooks/03_ablation.py
+marimo edit notebooks/04_wine.py

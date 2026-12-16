@@ -34,16 +34,7 @@ def _():
 
     print("Project root:", ROOT)
     print("Dataset exists:", DATA_FILE.exists())
-    return (
-        DATA_FILE,
-        DensityPeakClustering,
-        FIGURE_DIR,
-        RESULT_DIR,
-        mo,
-        np,
-        pd,
-        plt,
-    )
+    return DATA_FILE, DensityPeakClustering, FIGURE_DIR, mo, np, pd, plt
 
 
 @app.cell
@@ -157,6 +148,22 @@ def _(
     return ablation_models, ablation_results
 
 
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Đánh giá chi tiết Halo Detection qua 6 cấu hình (Ablation Study)
+
+    - **Ảnh hưởng của `neighbor_percent` ($d_c$ tăng từ $0.1499 \to 0.1968 \to 0.2202$):**
+      - Khi $d_c$ tăng, bán kính vùng lân cận mở rộng khiến số lượng **border points tăng liên tục** ở cả hai kernel:
+        - **`cutoff`:** `88` (1%) $\to$ `217` (2%) $\to$ `254` (3%).
+        - **`gaussian`:** `181` (1%) $\to$ `265` (2%) $\to$ `287` (3%).
+      - Hệ quả trực tiếp là số điểm **Core sụt giảm mạnh** và **Halo tăng lên**: với `cutoff`, Core giảm từ `130` $\to$ `46` $\to$ `30`; với `gaussian`, Core giảm từ `29` (1%) xuống **0 điểm** ở mức 2% và 3% (toàn bộ 400 điểm bị gán thành Halo).
+    - **So sánh giữa `cutoff` và `gaussian` ở cùng mức $d_c$:**
+      - Với `cutoff` ở mức **1% ($d_c = 0.1499$)**, có **13 cụm** không có border point nào nên giữ nguyên được toàn bộ điểm Core (phổ biến 4–17 điểm/cụm), tổng Core đạt cao nhất (**130 điểm**, chiếm 32.5%).
+      - Ngược lại, `gaussian` tính mật độ theo hàm mũ trên toàn bộ khoảng cách cặp nên giá trị $\rho$ bị làm mượt và khuếch đại mạnh (ở mức 3%, $\rho_{\text{border}}$ lên tới `50–70`), khiến mật độ vùng biên dễ dàng vượt hoặc ngang bằng đỉnh cụm và xóa sạch điểm Core ở mức 2%–3%.
+    """)
+
+
 @app.cell
 def _(ablation_models, ablation_results, distance_matrix, mo, pd):
     #5
@@ -197,6 +204,15 @@ def _(ablation_models, ablation_results, distance_matrix, mo, pd):
     return (ablation_metrics,)
 
 
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Đánh giá bảng tổng hợp Ablation Study (Olivetti Face)
+    - **Cấu hình tối ưu nhất trong 6 thử nghiệm:** **`cutoff` với `neighbor_percent = 1.0%` ($d_c = 0.149899$)** cho kết quả tốt nhất trên mọi tiêu chí: giữ được nhiều điểm Core nhất (130/400) và đạt Silhouette Score cao nhất (`0.1908`).
+    - **Xu hướng chung:** Tăng `neighbor_percent` từ 1% lên 3% làm giảm chất lượng phân cụm trên tập Olivetti (Silhouette của `cutoff` giảm dần từ `0.1908` $\to$ `0.1582` $\to$ `0.1523`) vì $d_c$ lớn gây gộp nhầm vùng lân cận giữa 40 lớp khuôn mặt khác nhau.
+    """)
+
+
 @app.cell
 def _(FIGURE_DIR, ablation_metrics, plt):
     #6
@@ -229,6 +245,18 @@ def _(FIGURE_DIR, ablation_metrics, plt):
 
 
     plot_silhouette_comparison(ablation_metrics)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Đánh giá biểu đồ `Ablation Study - Silhouette Score`
+
+    - **Chênh lệch rõ rệt giữa hai kernel:** Ở cả 3 mức `neighbor_percent` (1%, 2%, 3%), kernel **`cutoff`** luôn cho Silhouette Score dương và cao hơn hẳn (`0.152` đến `0.191`), trong khi **`gaussian`** cho điểm xấp xỉ 0 hoặc âm (`-0.026` ở 1%, `0.015` ở 2%, `-0.016` ở 3%).
+    - **Giải thích:**
+      - `cutoff` chỉ đếm láng giềng trong bán kính $d_c$, giúp giữ được tính cục bộ ở không gian nhiều cụm (40 lớp, mỗi lớp chỉ có 10 ảnh); khi giảm `neighbor_percent` xuống **1.0%**, các cụm tách bạch hơn nên Silhouette đạt đỉnh (`0.1908`).
+      - `gaussian` với $d_c \in [0.15, 0.22]$ lại quá lớn so với mật độ thưa của Olivetti (trong bài báo gốc phải dùng $d_c = 0.07$), làm mật độ $\rho$ bị trơn quá mức, làm lệch thứ tự tâm cụm (điểm mật độ cao nhất đổi từ `64` $\to$ `87` $\to$ `358`) dẫn đến gán nhãn chồng chéo và Silhouette âm.
+    """)
 
 
 @app.cell
@@ -266,17 +294,17 @@ def _(FIGURE_DIR, ablation_metrics, plt):
     plot_core_halo_comparison(ablation_metrics)
 
 
-@app.cell
-def _(RESULT_DIR, ablation_metrics, mo):
-    #8
-    ablation_metrics.to_csv(
-        RESULT_DIR / "ablation_notebook_results.csv",
-        index=False,
-    )
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Đánh giá biểu đồ `Ablation Study - Halo Points`
 
-    print("Saved:", RESULT_DIR / "ablation_notebook_results.csv")
-
-    mo.ui.table(ablation_metrics)
+    - **Xu hướng tăng Halo theo `neighbor_percent`:** Cả hai kernel đều có số lượng điểm Halo tăng dần khi tăng tỷ lệ láng giềng từ 1% lên 3%, do $d_c$ lớn hơn làm mở rộng vùng giao thoa biên (border region) giữa 40 cụm.
+    - **`gaussian` luôn tạo nhiều Halo hơn `cutoff`:**
+      - `cutoff` tăng từ **270** (1%) $\to$ **354** (2%) $\to$ **370** (3%) điểm Halo.
+      - `gaussian` bắt đầu ở mức rất cao là **371** (1%) và chạm trần **400/400** (100% Halo, 0 Core) ở cả mức 2% và 3%.
+    - **Kết luận:** Trên dữ liệu nhiều lớp ít mẫu như Olivetti, việc tăng $d_c$ hoặc dùng Gaussian kernel với $d_c$ lớn ($0.15 - 0.22$) khiến cơ chế Halo Detection trở nên quá khắt khe, đẩy gần như toàn bộ dữ liệu vào trạng thái nhiễu/biên. Để bảo toàn lõi cụm (Core), cần chọn `cutoff` với `neighbor_percent` nhỏ (1%).
+    """)
 
 
 @app.cell
@@ -298,7 +326,6 @@ def _(FIGURE_DIR, N_CLUSTERS, ablation_metrics):
         extra_config={"notebook": "03_ablation", "n_clusters": N_CLUSTERS},
         tags=["ablation", "olivetti"],
     )
-    return
 
 
 if __name__ == "__main__":

@@ -42,7 +42,6 @@ def _():
     print("Project root:", ROOT)
     print("Source directory exists:", (ROOT / "src").exists())
     print("Figure 2 data directory exists:", DATA_DIR.exists())
-
     return (
         DATA_DIR,
         DensityPeakClustering,
@@ -135,6 +134,23 @@ def _(DATASETS, pd, run_dpc_experiment):
     return (experiments,)
 
 
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Đánh giá thống kê Cluster & Halo Detection (Figure 2B & 2C)
+
+    - **Figure 2B ($N = 4,000, d_c \approx 0.0333$):**
+      - Thuật toán xác định đúng **5 tâm cụm**, trong đó điểm có mật độ cao nhất (index `5`) là một tâm cụm (`Is highest density point a center: True`).
+      - Phát hiện **96 border points**, giúp phân tách **2,942 điểm Core (73.55%)** và **1,058 điểm Halo (26.45%)**. Tỷ lệ Halo này phù hợp với cấu trúc dữ liệu gốc gồm 20% nhiễu nền đều cộng thêm các điểm rìa mật độ thấp giữa các cụm chồng lấn.
+      - Phân bố giữa các cụm có độ lệch mật độ rõ rệt: **Cluster 1** lớn nhất (1,724 điểm, $\rho_{\text{border}} = 24.0$, Core chiếm 85.61%), trong khi **Cluster 3** nhỏ và thưa nhất (227 điểm, $\rho_{\text{border}} = 7.0$, Core chiếm 68.28%). Nhờ không dùng ngưỡng mật độ toàn cục, DPC vẫn giữ được cụm mật độ thấp mà không gán nhầm thành nhiễu.
+
+    - **Figure 2C ($N = 1,000, d_c \approx 0.0321$):**
+      - Vẫn nhận diện đúng **5 tâm cụm** và điểm mật độ cao nhất (index `21`) nằm trong nhóm tâm cụm (`True`).
+      - **Bất thường tại bước Halo Detection:** Tổng số điểm biên bằng **0** (`Total border points: 0`), dẫn đến toàn bộ **1,000 điểm bị phân loại là Core** và **0 điểm Halo** trên cả 5 cụm (439, 195, 49, 145, và 172 điểm).
+      - **Nguyên nhân:** Khi giảm mẫu 4 lần trên cùng miền không gian 2D, khoảng cách trung bình giữa các điểm tăng lên khoảng $\sqrt{4} = 2$ lần, nhưng $d_c \approx 0.0321$ lại gần như không đổi (thậm chí nhỏ hơn 2B). Do $d_c$ quá nhỏ so với độ thưa của mẫu, không có cặp điểm khác cụm nào nằm trong bán kính $d_c$ của nhau nên tập biên rỗng và cơ chế tách Halo không được kích hoạt.
+    """)
+
+
 @app.cell
 def _(FIGURE_DIR, KERNEL, experiments, plt):
     #5
@@ -179,6 +195,17 @@ def _(FIGURE_DIR, KERNEL, experiments, plt):
 
 
     plot_cluster_results(experiments)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Đánh giá biểu đồ phân cụm DPC (cutoff) — Figure 2B & 2C
+
+    - **Nhận diện hình dạng cụm phi cầu và chồng lấn:** Trên cả hai biểu đồ (`Figure 2B` và `Figure 2C`), thuật toán đều đặt chính xác **5 tâm cụm** (ngôi sao đỏ) tại 5 vùng mật độ cực đại và phân tách tốt các cụm có hình dạng thuôn dài, bất đối xứng (như cụm trung tâm màu xanh dương, cụm phía trên màu nâu, và các cụm xung quanh).
+    - **Tính ổn định khi giảm kích thước mẫu:** Dù mật độ điểm ở **Figure 2C** ($N = 1,000$) thưa hơn đáng kể so với **Figure 2B** ($N = 4,000$), cấu trúc 5 cụm và vị trí các tâm cụm vẫn được bảo toàn nhất quán, khớp với nhận xét trong bài báo gốc rằng sai số phân cụm vẫn duy trì rất thấp ngay cả khi giảm mẫu xuống 1,000 điểm.
+    - **Quan sát vùng nhiễu nền:** Trên biểu đồ scatter của cả 2B và 2C đều thấy rõ các điểm nhiễu phân bố rải rác ở vùng rìa ngoài 5 cụm. Tuy nhiên, do bước vẽ hiện tại tô màu toàn bộ điểm theo cụm được gán (chưa tách màu riêng cho Halo), và riêng ở 2C có `Halo = 0`, các điểm nhiễu nền ở 2C vẫn đang mang nhãn Core của cụm gần nhất.
+    """)
 
 
 @app.cell
@@ -226,6 +253,21 @@ def _(FIGURE_DIR, experiments, plt):
     plot_decision_graphs(experiments)
 
 
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Đánh giá Decision Graph ($\rho$ vs. $\delta$) — Figure 2B & 2C
+
+    - **Figure 2B ($N = 4,000$):**
+      - Khoảng cách tách biệt giữa 5 tâm cụm và phần còn lại rất rõ nét: có **1 đỉnh mật độ cao nhất** nằm ở góc trên bên phải ($\rho \approx 280, \delta \approx 0.73$) và **4 đỉnh cục bộ** ở vùng $\rho \in [75, 134], \delta \in [0.21, 0.31]$.
+      - Toàn bộ các điểm không phải tâm cụm tạo thành dải ngang sát trục $\delta \approx 0$ (ngoại trừ vài điểm cô lập mật độ thấp $\rho < 10$ có $\delta \le 0.17$ và một điểm ở $\rho \approx 71, \delta \approx 0.095$), tạo khoảng trống rõ ràng để chọn đúng 5 tâm cụm.
+
+    - **Figure 2C ($N = 1,000$):**
+      - Do số mẫu giảm 4 lần, giá trị mật độ $\rho$ thu hẹp về khoảng $[0, 80]$. Tuy nhiên, **5 tâm cụm** vẫn nổi bật ở vùng giá trị cao: 1 tâm chính tại $\rho \approx 79, \delta \approx 0.73$ và 4 tâm còn lại tại $\rho \in [21, 27], \delta \in [0.23, 0.31]$.
+      - Khoảng cách phân tách với nhóm không phải tâm hẹp hơn một chút so với 2B: xuất hiện một điểm tiệm cận ở $\rho \approx 21, \delta \approx 0.16$ và một số điểm nhiễu cô lập ở $\rho \le 3$ có $\delta$ lên tới $\sim 0.23$. Nhờ có $\rho$ rất nhỏ, các điểm nhiễu ở $\rho \le 3$ không bị chọn nhầm làm tâm cụm.
+    """)
+
+
 @app.cell
 def _(RESULT_DIR, experiments, mo, pd):
     #7
@@ -243,6 +285,22 @@ def _(RESULT_DIR, experiments, mo, pd):
 
     mo.ui.table(summary)
     return (summary,)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Tổng kết từ bảng Summary (Figure 2B vs. Figure 2C)
+
+    | Chỉ tiêu so sánh | Figure 2B | Figure 2C | Nhận xét |
+    | :--- | :---: | :---: | :--- |
+    | **Samples / Features** | 4,000 / 2 | 1,000 / 2 | Giảm 4 lần kích thước mẫu trên cùng không gian 2D |
+    | **Cutoff distance ($d_c$)** | 0.033262 | 0.032148 | Gần như không đổi dù mật độ không gian giảm 4 lần |
+    | **Clusters** | 5 | 5 | Tìm đúng số cụm ở cả hai mức kích thước mẫu |
+    | **Core / Halo** | 2,942 / 1,058 | 1,000 / 0 | 2B tách được 26.45% Halo; 2C mất khả năng tách Halo do $d_c$ quá nhỏ so với độ thưa mẫu |
+
+    **Kết luận ngắn:** Thuật toán DPC cho thấy **độ bền vững cao trong việc xác định tâm cụm** khi giảm kích thước mẫu từ 4,000 xuống 1,000 điểm, nhưng **bước phát hiện Halo lại rất nhạy với $d_c$** — nếu $d_c$ không được điều chỉnh tăng tương ứng khi dữ liệu thưa đi, tập điểm biên sẽ bị rỗng và toàn bộ nhiễu nền sẽ bị gộp vào Core.
+    """)
 
 
 @app.cell
@@ -272,7 +330,6 @@ def _(FIGURE_DIR, KERNEL, NEIGHBOR_PERCENT, N_CLUSTERS, summary):
         },
         tags=["reproduction", "figure-2"],
     )
-    return
 
 
 if __name__ == "__main__":
